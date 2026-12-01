@@ -2,6 +2,10 @@ Title: Sync upstream master (post-0.9.5) into the fork (QL-850)
 
 Merges upstream `herdrdev/herdr` master `e8d7d970` (#6107, 2026-11-20, after v0.9.5) into fork `master` `72ec581c`. Upstream had 168 commits since the shared base `5a649142` (0.9.1). The fork carried 97, of which 64 were process bookkeeping.
 
+## Workflow files
+
+At Kyle's request, this sync changes code only. The fork doesn't use upstream's GitHub workflows, so the six `.github/workflows` files that upstream changed (`ci.yml`, `build-artifacts-manual.yml`, `nix.yml`, `preview.yml`, `release.yml`, and the new `stale-close.yml`) stay as they are on fork master. That's commit `90e97a26`. Future syncs should do the same.
+
 ## Runtime decisions
 
 - **Handoff redraw nudge:** keeps the fork's nudge, which fires as soon as ownership commits. Upstream now waits for the first client to attach, and Earshot is API-only, so that might never happen.
