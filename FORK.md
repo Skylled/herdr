@@ -38,8 +38,10 @@ live; QL-283 is closed.
 | 13 | Input-ready background tasks in agy and Claude; fork process override | QL-390 | `origin/master` (fork PR 16) | yes, fork.9 on disk; live handoff pending | Claude shell rule already removed upstream; agy bug report |
 | 14 | Live-handoff screen recovery and wrapped agy trust | QL-390 | `origin/master` (fork PR 18) | yes, fork.9 on disk; live handoff pending | bug report |
 | 15 | Exact Codex shortcuts/warnings footer and conservative menu guards | QL-390 | fork PR 20, this branch | source only; not installed by this PR | bug report |
+| 16 | Upstream sync to post-0.9.5 master; agy 1.5.21 background-task idle | QL-850 | `feat/ql-850/upstream-sync` | no | agy bug report |
 
-The fifteen entries comprise thirteen behavioural fixes (1, 2, 3, 5, 6, 9, 10,
+Entry 16 drops the fork's Codex manifest changes (9, 10 and 15) in favour of
+upstream's Codex manifest. The fifteen entries before it comprise thirteen behavioural fixes (1, 2, 3, 5, 6, 9, 10,
 11, 12, 13, 14, 15, and the superseded 4), one fork-identity feature (7), and one
 test-only commit (8). Entry 13 also carries fork process guidance. The older
 "build branch" records predate 2026-10-02; entries 12–15 record PRs 14, 16, 18, and 20.
@@ -65,7 +67,7 @@ either — see [Version label](#version-label).
 | | |
 |---|---|
 | Build branch | `origin/master` since 2026-10-02 (`8da755fc`, fork PR 5 merged); `fork.5` = that + bump `85912345` on `build/fork-5-ql-283`. Before: `codex/rebase-upstream-2026-09-21`, tip `9136cc19` (fork.4) |
-| Our base | `5a649142` — `chore: approve ain3sh contributor accounts`, upstream `master` of 2026-09-21 |
+| Our base | QL-850 branch: upstream `master` `e8d7d970` (2026-11-20, after v0.9.5), merged into fork master `72ec581c`. Installed builds before that: `5a649142` — `chore: approve ain3sh contributor accounts`, upstream `master` of 2026-09-21 |
 | Upstream version at base | `0.9.1` in `Cargo.toml` (`956f23ff release: synchronize metadata for v0.9.1`) |
 | Upstream since base | `upstream/master` is 31 commits ahead (`d11c0c34`, #4566, fetched 2026-09-26) |
 | Previous base | `58271459` (#3925), upstream 0.9.0 — everything up to `fork.4` on the M6 host |
@@ -657,6 +659,61 @@ Herdr `0.9.1+fork.9` / Codex `0.162.1`; evidence is under
 Codex manifest. Installing this source alone will not activate the new rules:
 the override must be updated or retired and manifests reloaded as a separate
 deployment action. This PR leaves that file untouched.
+
+### 16. Upstream sync to post-0.9.5 master — QL-850
+
+Merges upstream `master` `e8d7d970` (#6107, 2026-11-20, after v0.9.5) into fork
+`master` `72ec581c`. Upstream had 168 commits since the shared base
+`5a649142`; the fork carried 97 (64 of them process bookkeeping).
+
+Runtime conflicts were mechanical. Fork decisions kept on top of upstream:
+
+- **Handoff redraw nudge.** Upstream defers its post-handoff nudge until the
+  first client attaches (`pending_handoff_repaint_nudge`). Earshot is API-only
+  and may never attach, so the fork keeps nudging once as soon as ownership
+  commits (patch 14) and drops upstream's deferred flag.
+- **Handoff history replay.** Takes upstream's handoff `agent_state` and keeps
+  the fork's unconditional primary-screen replay for agents with a persisted
+  session identity (patch 14).
+- **Focus acknowledgement.** Keeps patch 3 (an ambient focused client does not
+  mark the active tab seen); adopts upstream's `set_host_terminal_state`.
+- **Detached split sizing.** Adopts upstream #4873: a pane split off while no
+  client is attached starts at its layout allocation. The source terminal still
+  keeps its grown size (patch 12's no-shrink rule). Earshot starts agents in new
+  tabs, which still get the full headless size.
+
+Manifests:
+
+- **Codex:** upstream's manifest replaces the fork's (patches 9, 10, 15
+  dropped by Kyle's decision; Codex is not in active use). The guest's local
+  `codex.toml` override still shadows either version.
+- **Claude:** three-way merge; keeps the fork's rules and gains upstream's
+  `live_blocked_form_named_session` (#5192). Version `2026.12.01.1`.
+- **agy:** the fork's manifest is kept, rule by rule, against upstream's
+  `2026.10.05.1`, with one fix. Version `2026.12.01.1`.
+
+agy comparison, live agy `1.5.21` (Gemini 4 Neon, low effort) in a disposable
+named session on the guest, plus every checked-in agy fixture (1.2.1–1.3.5 and
+QL-416), classified offline by `herdr agent explain --file` with one debug build
+per manifest:
+
+| Fork rule | Upstream rule | Verdict |
+|---|---|---|
+| `live_prompt_box` (positive idle) | none: idle only by `default_known_agent_idle_fallback` | **Fork, different goal.** Earshot never answers a fallback idle; upstream accepts it. Every idle capture, including all four 1.5.21 mode placeholders, is positive idle only with the fork rule. |
+| `folder_trust_dialog` | `trust_prompt` | Same goal. Both block on 1.5.21 and every fixture; the fork's also tolerates 28-column word wrap. Fork kept. |
+| `permission_controls`, `question_controls` | `permission_prompt`, `question_prompt` | Same goal, same expression (footer controls in the last two lines). Fork kept. |
+| `command_/network_/tool_permission_prompt` | `permission_prompt` | Same goal; the fork names the dialog (QL-416). Both block the live 1.5.21 command approval. Fork kept. |
+| `file_access_dialog` | none | **Fork better.** Upstream reads the real 1.3.5 file-access dialog as fallback idle. |
+| `permission_prompt` (legacy) | `legacy_permission_prompt` | Same goal, different spelling; the fork's tolerates the `edit/expand command` wording change. Fork kept. |
+| `cancel_footer_working` | `esc_cancel_footer_working` | Same goal, different spelling. Both match every 1.5.21 working frame, with or without background tasks. Fork kept. |
+| `spinner_working` (`whole_recent`) | `spinner_working` (last 12 lines) | Same goal. Identical results on all captures. Fork kept. |
+| `background_tasks_working` | none (background work is idle) | **Upstream's goal wins; fork rule removed.** agy 1.5.21 adds `· N task(s) · /tasks` to the input-ready footer, so the fork read a finished turn as working, contradicting patch 13. Upstream reaches only fallback idle. The fork's `live_prompt_box` now matches it as positive idle; active turns with background tasks still match the cancel footer. |
+
+No captured-agent classifier tests were added. The guest's agy settings use
+`toolPermission: "always-proceed"`; dialog states were driven with a
+session-only `--settings '{"toolPermission":"request-review"}'` in default mode.
+
+Validation is recorded in the QL-850 PR. Not installed.
 
 ## Installed
 
