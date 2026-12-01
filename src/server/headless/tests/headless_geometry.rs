@@ -59,7 +59,13 @@ async fn final_shell_disconnect_restores_configured_headless_geometry() {
             server.app.state.view.terminal_area,
             Rect::new(0, 0, cols, rows)
         );
-        assert_eq!(server.app.state.estimate_pane_size(), (rows, cols));
+        assert_eq!(
+            server
+                .app
+                .state
+                .new_pane_size(crate::ui::NewPanePlacement::Alone),
+            (rows, cols)
+        );
         assert_runtime_sizes(&server, cols, rows);
         server.app.state.assert_invariants_for_test();
         shutdown_test_runtimes(&mut server);
@@ -156,7 +162,6 @@ async fn new_headless_tab_uses_configured_geometry_after_phone_disconnect() {
         },
         respond_to,
         response_write_complete: None,
-        stream_active: None,
     });
     let response: serde_json::Value = serde_json::from_str(&response_rx.recv().unwrap()).unwrap();
     assert!(response.get("error").is_none(), "{response}");
@@ -191,7 +196,6 @@ async fn new_headless_tab_uses_configured_geometry_after_phone_disconnect() {
         },
         respond_to,
         response_write_complete: None,
-        stream_active: None,
     });
     let response: serde_json::Value = serde_json::from_str(&response_rx.recv().unwrap()).unwrap();
     assert!(response.get("error").is_none(), "{response}");
@@ -298,7 +302,6 @@ async fn handoff_gap_events_do_not_resize_wide_retained_terminals() {
         },
         respond_to,
         response_write_complete: None,
-        stream_active: None,
     });
     let response: serde_json::Value = serde_json::from_str(&response_rx.recv().unwrap()).unwrap();
     assert!(response.get("error").is_none(), "{response}");
