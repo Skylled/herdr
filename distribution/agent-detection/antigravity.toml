@@ -1,7 +1,7 @@
 id = "agy"
-version = "2026.10.19.1"
+version = "2026.12.01.1"
 min_engine_version = 1
-updated_at = "2026-10-19T00:00:00Z"
+updated_at = "2026-12-01T00:00:00Z"
 aliases = ["antigravity", "antigravity-cli"]
 
 # QL-378: the cached 2026.10.05.1 catalog lacks idle detection entirely.
@@ -133,14 +133,6 @@ visible_working = true
 line_regex = ['^\s*[\u2801-\u28FF]+\s+\S']
 
 [[rules]]
-id = "background_tasks_working"
-state = "working"
-priority = 90
-region = "bottom_non_empty_lines(5)"
-visible_working = true
-line_regex = ['(?i)·\s*[1-9][0-9]*\s+task']
-
-[[rules]]
 id = "live_prompt_box"
 state = "idle"
 priority = 50
@@ -155,13 +147,16 @@ visible_idle = true
 # composer then has a timestamped task list below the input border and another
 # closing border; short panes collapse extra tasks into a "↓ N more" row.
 # Match only those task rows, not arbitrary content in the box.
+# QL-850: agy 1.5.21 adds "· N task(s) · /tasks" to that input-ready footer,
+# so a task count alone no longer means a turn is active. Active turns still
+# match the cancel footer and spinner rules above.
 # Evidence: live 1.3.5 detection text/ANSI captures on 2026-10-15 (QL-390).
 # The optional footer is the shortcuts hint or the cached permissions warning.
 # The rule is anchored to the foot of the region (\z)
 # and allows only that one footer line, so text typed below the box, any other
 # footer, or prose containing rules cannot match. Mid-turn screens keep drawing
 # the prompt box, so the not-gates veto active spinners, interrupt and cancel
-# hints, task-count working hints, and approval dialogs. agy 1.2.14's changelog names
+# hints, and approval dialogs. agy 1.2.14's changelog names
 # its approval titles ("Run this command?", "Allow access to this URL?",
 # "Allow calling this tool?"); their option labels are vetoed as well.
 # Use the detection snapshot so vetoes above the last ten lines still apply.
@@ -170,7 +165,6 @@ not = [
   { regex = ['[\u2800-\u28FF\x{25D0}-\x{25D3}]'] },
   { regex = ['(?i-u:\b(?:esc|ctrl\+c)(?:\s+again)?(?:\s+to)?\s+interrupt\b)'] },
   { regex = ['(?i)\besc\s+to\s+cancel\b'] },
-  { regex = ['(?i)·\s*[1-9][0-9]*\s+task'] },
   { contains = ["requesting permission for:"] },
   { contains = ["run this command?"] },
   { contains = ["allow access to this url?"] },
