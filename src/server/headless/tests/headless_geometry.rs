@@ -175,8 +175,10 @@ async fn new_headless_tab_uses_configured_geometry_after_phone_disconnect() {
         .unwrap();
     assert_eq!(runtime.current_size(), (40, 120));
     assert_runtime_sizes(&server, 120, 40);
-    // Splitting while detached does not shrink either running terminal to
-    // its smaller layout allocation; a later attached client owns exact sizing.
+    // Splitting while detached does not shrink the running source terminal to
+    // its smaller layout allocation. The new pane starts at its own layout
+    // allocation (upstream new-pane sizing); a later attached client owns
+    // exact sizing.
     let source = server.app.state.workspaces[0].tabs[0].root_pane;
     let source_id = server.app.public_pane_id(0, source).unwrap();
     let (respond_to, response_rx) = std::sync::mpsc::channel();
@@ -201,13 +203,18 @@ async fn new_headless_tab_uses_configured_geometry_after_phone_disconnect() {
     assert!(response.get("error").is_none(), "{response}");
     let tab = &server.app.state.workspaces[0].tabs[0];
     assert_eq!(tab.panes.len(), 2);
-    for pane in tab.panes.values() {
+    for (pane_id, pane) in &tab.panes {
         let runtime = server
             .app
             .terminal_runtimes
             .get(&pane.attached_terminal_id)
             .unwrap();
-        assert_eq!(runtime.current_size(), (40, 120));
+        let expected = if *pane_id == source {
+            (40, 120)
+        } else {
+            (40, 60)
+        };
+        assert_eq!(runtime.current_size(), expected);
     }
     server.app.state.assert_invariants_for_test();
     shutdown_test_runtimes(&mut server);
